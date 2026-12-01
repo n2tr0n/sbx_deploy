@@ -116,6 +116,7 @@ explicit prompt default before the paste, use:
 export SBX_ENV=local
 ```
 
+Ansible is optional. To install it, run `export SBX_INSTALL_ANSIBLE=1` in sandbox Bash before the paste.
 Paste the complete `sbx_local_opencode_deploy.sh` as `agent`.
 The installer saves this selection as the default on the same hostname.
 Reruns still ask for confirmation.
@@ -275,6 +276,12 @@ sbx daemon restart
 
 Reconnect and repeat the checks. Restart can interrupt sessions.
 Keep local logins and managed token placeholders unchanged.
+
+If deployment reports `Managed local OpenCode OAuth entry differs`, stop.
+Keep saved logins, credential IDs, and `auth.json`. Reauthorization and restart
+may not repair this error. OpenCode v2.3.0 import skips existing IDs. Its public
+update API changes labels only. Do not delete the entry or edit the credential
+database. Review the managed `sbx-openai` entry before retrying.
 
 ### Shell aliases and prompt after reconnect
 

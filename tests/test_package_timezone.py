@@ -29,6 +29,7 @@ class PackageTimezone(unittest.TestCase):
         (self.home / 'bin').mkdir()
         self.environment = dict(os.environ, HOME=self.home.as_posix())
         self.environment.pop('SBX_TIMEZONE', None)
+        self.environment.pop('SBX_INSTALL_ANSIBLE', None)
 
     def shell(self, body, input_text=''):
         return subprocess.run([BASH, '--noprofile', '--norc', '-c', 'set -euo pipefail\n' + body],
@@ -106,13 +107,41 @@ run_as_root() { printf '%s\\n' "$@" > "$HOME/root-args"; "$@"; }
         result = self.shell('''
 stage_begin() { :; }
 stage_done() { printf '%s\\n' "$2"; }
-dpkg-query() { printf installed; }
+dpkg-query() { [[ $3 != ansible ]] && printf installed; }
 run_as_root() { exit 98; }
 debconf-set-selections() { exit 99; }
 ''' + DEFAULT + '\n' + PACKAGES)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Already installed', result.stdout)
         self.assertEqual(list((self.home / 'etc').iterdir()), [])
+
+    def test_ansible_opt_in_installs_only_when_missing(self):
+        body = '''
+work_dir="$HOME"
+stage_begin() { :; }
+stage_done() { printf '%s\\n' "$2"; }
+stage_operation() { :; }
+stop_spinner() { :; }
+exists() { return 0; }
+dpkg-query() {
+    if [[ $3 != ansible || -f $HOME/ansible-installed ]]; then
+        printf installed
+    fi
+}
+run_as_root() {
+    printf '%s\\n' "${@: -1}"
+    if [[ ${@: -1} == ansible ]]; then
+        touch "$HOME/ansible-installed"
+    fi
+}
+''' + DEFAULT + '\n' + PACKAGES
+        self.environment['SBX_INSTALL_ANSIBLE'] = '1'
+        result = self.shell(body)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ['update', 'ansible', 'Installed 1 missing packages'])
+        result = self.shell(body)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ['Already installed'])
 
 
 if __name__ == '__main__':
