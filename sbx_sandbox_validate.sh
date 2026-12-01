@@ -130,9 +130,9 @@ import sys
 
 
 # These requirements describe the current installer, not an upstream image contract.
-PACKAGES = '''ansible strace ltrace plocate atop htop btop nmon nmap git net-tools
-unzip bind9-utils rsync curl lynx tcpdump vim whois sudo tmux mtr libaa-bin
-python3 python3-passlib python3-tomlkit rsyslog logrotate procps util-linux tzdata hostname cmatrix'''.split()
+PACKAGES = '''strace ltrace btop nmap git net-tools
+unzip bind9-utils rsync curl tcpdump vim whois sudo tmux mtr hostname
+python3 python3-passlib python3-tomlkit rsyslog logrotate procps util-linux tzdata'''.split()
 LEGACY_OPENCODE = '.opencode/bin/opencode'
 GATEWAY = 'http://mcp-gateway.docker.internal/mcp'
 TOOLS = 'bash sudo flock timeout dpkg-query apt-get curl git python3 node npm tmux opencode codex docker code rsyslogd logrotate'.split()
@@ -229,8 +229,9 @@ def packages():
     binary = shutil.which('dpkg-query')
     if not binary:
         return {'status': 'unavailable', 'items': {}}
-    code, output = run([binary, '-W', '-f=${Package}\t${db:Status-Status}\t${Version}\n', *PACKAGES])
-    items = {name: {'status': 'missing'} for name in PACKAGES}
+    requested = PACKAGES + ['ansible'] if os.environ.get('SBX_INSTALL_ANSIBLE') == '1' else PACKAGES
+    code, output = run([binary, '-W', '-f=${Package}\t${db:Status-Status}\t${Version}\n', *requested])
+    items = {name: {'status': 'missing'} for name in requested}
     for line in output.splitlines():
         parts = line.split('\t')
         if len(parts) != 3 or parts[0] not in items:

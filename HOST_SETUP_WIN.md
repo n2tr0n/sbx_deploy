@@ -116,6 +116,7 @@ explicit prompt default before the paste, use:
 export SBX_ENV=local
 ```
 
+Ansible is optional. To install it, run `export SBX_INSTALL_ANSIBLE=1` in sandbox Bash before the paste.
 Paste the complete `sbx_local_opencode_deploy.sh` as `agent`.
 The installer saves this selection as the default on the same hostname.
 Reruns still ask for confirmation.

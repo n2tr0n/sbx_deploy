@@ -14,6 +14,7 @@
 # Paste the entire file into sandbox Bash with passwordless sudo. Confirm the hostname.
 # Rerun: bash ~/sbx_local_opencode_deploy.sh
 # --tmux-redeploy restores supplied tmux settings. SBX_CHECK_AUTH=1 rechecks authentication.
+# SBX_INSTALL_ANSIBLE=1 includes Ansible in the package install.
 # SBX_TIMEZONE sets the new tzdata default (America/Toronto). Keep configured timezones.
 # Download DNS failures show host policy commands. The installer does not change host policy.
 # SBX_VERBOSE=1 shows live output. Stop on errors; clean up after interruption.
@@ -450,6 +451,7 @@ SBX_BANNER
 # Paste the entire file into sandbox Bash with passwordless sudo. Confirm the hostname.
 # Rerun: bash ~/sbx_local_opencode_deploy.sh
 # --tmux-redeploy restores supplied tmux settings. SBX_CHECK_AUTH=1 rechecks authentication.
+# SBX_INSTALL_ANSIBLE=1 includes Ansible in the package install.
 # SBX_TIMEZONE sets the new tzdata default (America/Toronto). Keep configured timezones.
 # Download DNS failures show host policy commands. The installer does not change host policy.
 # SBX_VERBOSE=1 shows live output. Stop on errors; clean up after interruption.
@@ -1118,7 +1120,7 @@ fi
 stage_done verified 'Paths validated'
 
 # Check local dpkg state before network access.
-# Only cmatrix omits recommended dependencies. Python 3 and passlib support makepass.
+# Python 3 and passlib support makepass.
 stage_begin 'Packages' 'Checking installed packages'
 package_installed() {
     [[ $(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null) == installed ]]
@@ -1141,21 +1143,21 @@ SBX_TZDATA
     package_timezone_seeded=true
 }
 required_packages=(
-    ansible strace ltrace plocate atop htop btop nmon nmap git net-tools
-    unzip bind9-utils rsync curl lynx tcpdump vim whois sudo tmux mtr hostname
-    libaa-bin python3 python3-passlib python3-tomlkit rsyslog logrotate procps util-linux tzdata
+    strace ltrace btop nmap git net-tools
+    unzip bind9-utils rsync curl tcpdump vim whois sudo tmux mtr hostname
+    python3 python3-passlib python3-tomlkit rsyslog logrotate procps util-linux tzdata
 )
+if [[ ${SBX_INSTALL_ANSIBLE:-0} == 1 ]]; then
+    required_packages+=(ansible)
+fi
 missing_packages=()
 for package in "${required_packages[@]}"; do
     if ! package_installed "$package"; then
         missing_packages+=("$package")
     fi
 done
-missing_cmatrix=false
-package_installed cmatrix || missing_cmatrix=true
-if (( ${#missing_packages[@]} )) || "$missing_cmatrix"; then
-    package_count=${#missing_packages[@]}
-    if "$missing_cmatrix"; then package_count=$((package_count + 1)); fi
+package_count=${#missing_packages[@]}
+if (( package_count )); then
     apt_status_file="$work_dir/apt-status"
     apt_output_file="$work_dir/apt-output"
     run_apt() {
@@ -1176,12 +1178,7 @@ if (( ${#missing_packages[@]} )) || "$missing_cmatrix"; then
     package_timezone_seeded=false
     seed_package_timezone
     run_apt 'Refreshing package lists' update
-    if (( ${#missing_packages[@]} )); then
-        run_apt "Installing ${#missing_packages[@]} missing packages" install -y "${missing_packages[@]}"
-    fi
-    if "$missing_cmatrix"; then
-        run_apt 'Installing cmatrix' install -y --no-install-recommends cmatrix
-    fi
+    run_apt "Installing $package_count missing packages" install -y "${missing_packages[@]}"
     if "$package_timezone_seeded"; then
         [[ -f /usr/share/zoneinfo/$package_timezone ]] &&
             cmp -s -- /etc/localtime "/usr/share/zoneinfo/$package_timezone" ||
@@ -2809,10 +2806,12 @@ alias check_credentials='"$HOME/.local/bin/sbx_check_credentials"'
 alias check_mcp='"$HOME/.local/bin/sbx_check_mcp"'
 
 # SBX Deploy: custom system aliases
-# Custom aliases for ansible control
-alias playbook='ansible-playbook'
-alias playtest='ansible-playbook -C'
-alias playsyntax='ansible-playbook --syntax-check'
+# Load Ansible aliases when ansible-playbook is available.
+if command -v ansible-playbook >/dev/null 2>&1; then
+    alias playbook='ansible-playbook'
+    alias playtest='ansible-playbook -C'
+    alias playsyntax='ansible-playbook --syntax-check'
+fi
 
 # List active permissions on a file or folder
 alias lperms='stat -c "%a %n"'

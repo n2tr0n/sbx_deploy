@@ -109,7 +109,8 @@ class ValidatorTests(unittest.TestCase):
     def test_requirements_match_installer(self):
         source = (ROOT / 'sbx_local_opencode_deploy.sh').read_text(encoding='utf-8')
         packages = re.search(r'^required_packages=\(\n(.*?)\n\)', source, re.M | re.S)[1].split()
-        self.assertEqual(set(validator.PACKAGES), set(packages + ['cmatrix']))
+        self.assertEqual(validator.PACKAGES, packages)
+        self.assertEqual(len(packages), 25)
         self.assertIn('$HOME/' + validator.LEGACY_OPENCODE, source)
         self.assertIn('opencode_binary=$(find_opencode)', source)
         self.assertIn('MCP_GATEWAY_URL:-' + validator.GATEWAY, source)
@@ -144,11 +145,16 @@ class ValidatorTests(unittest.TestCase):
         self.assertEqual(report['tools']['opencode']['candidates'][0]['path'], '/usr/local/bin/opencode')
 
     def test_package_partial_results_and_failure(self):
-        with patch.object(validator.shutil, 'which', return_value='/usr/bin/dpkg-query'), \
+        with patch.dict(validator.os.environ, {'SBX_INSTALL_ANSIBLE': '1'}), \
+                patch.object(validator.shutil, 'which', return_value='/usr/bin/dpkg-query'), \
                 patch.object(validator, 'run', return_value=(1, 'tmux\tinstalled\t3.5a-2\n')):
             report = validator.packages()
         self.assertEqual(report['items']['tmux']['version'], '3.5a-2')
         self.assertEqual(report['items']['ansible']['status'], 'missing')
+        with patch.dict(validator.os.environ, {}, clear=True), \
+                patch.object(validator.shutil, 'which', return_value='/usr/bin/dpkg-query'), \
+                patch.object(validator, 'run', return_value=(1, '')):
+            self.assertNotIn('ansible', validator.packages()['items'])
         with patch.object(validator.shutil, 'which', return_value='/usr/bin/dpkg-query'), \
                 patch.object(validator, 'run', return_value=('timeout', '')):
             self.assertEqual(validator.packages(), {'status': 'timeout', 'items': {}})

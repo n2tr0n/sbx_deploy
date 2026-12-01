@@ -35,6 +35,9 @@ out of logs and shared output.
   need a manual session restart. Check activation in the current shell,
   reconnect, and new tmux panes. Preserve user shell settings.
 
+- Check package deployment time in a fresh sandbox. Confirm the reduced default
+  list, Ansible opt-in, and an unchanged rerun with no APT calls.
+
 - BLOCKED: Repair Docker-managed cloud MCP gateway creation. On SBX v0.53.0,
   manual OpenCode and shell creation with `--static-mcp context7` fails with
   `secret not found ... name=docker`. Console creation fails separately with

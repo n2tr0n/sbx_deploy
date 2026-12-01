@@ -329,6 +329,7 @@ To set the prompt default before the paste, use:
 export SBX_ENV=cloud
 ```
 
+Ansible is optional. To install it, run `export SBX_INSTALL_ANSIBLE=1` in sandbox Bash before the paste.
 Paste the complete `sbx_local_opencode_deploy.sh`. It remains one editable file.
 No build step or extra deployment files are required. Check the environment row.
 Wait for setup to finish. If a download fails, follow the printed recovery
